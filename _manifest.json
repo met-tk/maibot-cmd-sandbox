@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "id": "maibot-cmd-sandbox",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "name": "沙盒终端与全能系统控制 | Sandbox Terminal & Full System Control",
   "display": {
     "icon": {
@@ -10,7 +10,7 @@
       "fallback": "terminal"
     }
   },
-  "description": "为麦麦提供多显示器桌面截图、文件安全读写与沙盒约束、终端命令执行、进程管理、应用启动及系统电源控制，支持私聊与指定授权群聊自然语言及前缀指令。",
+  "description": "为麦麦提供多显示器桌面截图、文件安全读写与沙盒约束、终端命令执行、自主任务拆解与定时调度、沙盒工具工坊、进程管理、应用启动及系统电源控制，支持私聊与指定授权群聊自然语言及前缀指令。",
   "author": {
     "name": "met-tk",
     "url": "https://github.com/met-tk"
@@ -45,12 +45,21 @@
   "capabilities": [
     "send.text",
     "send.image",
+    "send.forward",
     "config.get",
+    "chat.get_all_streams",
     "chat.get_private_streams",
     "chat.get_stream_by_user_id",
     "chat.get_group_streams",
     "chat.get_stream_by_group_id",
-    "message.get_recent"
+    "message.get_recent",
+    "llm.generate",
+    "llm.generate_with_tools",
+    "llm.get_available_models",
+    "web.search",
+    "web.fetch",
+    "maisaka.reply.generate",
+    "maisaka.context.append"
   ],
   "i18n": {
     "default_locale": "zh-CN",

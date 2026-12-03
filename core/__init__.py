@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """maibot-cmd-sandbox 核心模块导出包。"""
 
+from .cron_expr import (
+    next_cron_time,
+    parse_duration_seconds,
+    parse_schedule_spec,
+    validate_cron,
+)
 from .file_ops import (
     find_files,
     is_path_in_sandbox,
@@ -11,42 +17,98 @@ from .file_ops import (
 )
 from .job_manager import BackgroundJobManager
 from .security_audit import (
+    DEFAULT_SAFETY_RULES,
     PROTECTED_HARD_PROCESSES,
     PROTECTED_SOFT_PROCESSES,
+    AgentSafetyEvaluator,
     AuditLogger,
+    GroupAdminIntentVerifier,
+    GroupAdminLease,
+    GroupAdminLeaseStore,
     PendingConfirmationStore,
     assess_command_risk,
     assess_process_kill_risk,
+    detect_bot_addressed,
+    extract_clean_sender_text,
+    extract_command_paths,
+    extract_msg_ids_and_bot_flag,
+    extract_reply_mode_from_output_items,
+    format_scoped_id,
+    is_mutating_command,
+    match_scoped_identity,
+    parse_safety_eval_response,
+    resolve_safety_rules,
     sanitize_command_text,
     sanitize_value,
+    strip_win32_namespace_prefix,
 )
 from .system_monitor import (
     SystemWatchdog,
     get_hardware_status_summary,
     get_running_process_names,
     list_local_disks,
+    run_subprocess_decoded,
+)
+from .task_agent import AgentTaskEngine, safe_http_fetch, split_report_to_forward_items
+from .task_store import TaskStore
+from .toolsmith import (
+    SandboxToolsmith,
+    audit_python_code,
+    check_tool_entrypoint,
+    validate_package_spec,
+    validate_tool_name,
 )
 from .win32_desktop import Win32DesktopController
 
 __all__ = [
+    "AgentSafetyEvaluator",
+    "AgentTaskEngine",
     "AuditLogger",
     "BackgroundJobManager",
+    "DEFAULT_SAFETY_RULES",
+    "GroupAdminIntentVerifier",
+    "GroupAdminLease",
+    "GroupAdminLeaseStore",
     "PROTECTED_HARD_PROCESSES",
     "PROTECTED_SOFT_PROCESSES",
     "PendingConfirmationStore",
+    "SandboxToolsmith",
     "SystemWatchdog",
+    "TaskStore",
     "Win32DesktopController",
     "assess_command_risk",
     "assess_process_kill_risk",
+    "audit_python_code",
+    "check_tool_entrypoint",
+    "detect_bot_addressed",
+    "extract_clean_sender_text",
+    "extract_command_paths",
+    "extract_msg_ids_and_bot_flag",
+    "extract_reply_mode_from_output_items",
     "find_files",
+    "format_scoped_id",
     "get_hardware_status_summary",
     "get_running_process_names",
+    "is_mutating_command",
     "is_path_in_sandbox",
     "list_local_disks",
     "load_local_image_base64",
+    "match_scoped_identity",
+    "next_cron_time",
+    "parse_duration_seconds",
+    "parse_safety_eval_response",
+    "parse_schedule_spec",
     "read_file_lines",
     "resolve_safe_path",
+    "resolve_safety_rules",
+    "run_subprocess_decoded",
+    "safe_http_fetch",
     "sanitize_command_text",
     "sanitize_value",
     "search_text_in_path",
+    "split_report_to_forward_items",
+    "strip_win32_namespace_prefix",
+    "validate_cron",
+    "validate_package_spec",
+    "validate_tool_name",
 ]

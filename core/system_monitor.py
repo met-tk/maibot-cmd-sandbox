@@ -56,6 +56,26 @@ def _filetime_to_int(ft: _FILETIME) -> int:
     return (int(ft.dwHighDateTime) << 32) | int(ft.dwLowDateTime)
 
 
+def _decode_process_bytes(raw: bytes | str | None) -> str:
+    """解码子进程输出字节：优先 UTF-8，回退 GBK（适配中文 Windows 控制台）。"""
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw
+    if not raw:
+        return ""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("gbk", errors="replace")
+
+
+def run_subprocess_decoded(cmd: list[str], timeout: int | None = None) -> tuple[int, str, str]:
+    """以二进制模式运行短子进程并安全解码 stdout/stderr，避免 text=True 在中文 Windows 抛 UnicodeDecodeError。"""
+    res = subprocess.run(cmd, capture_output=True, text=False, timeout=timeout, check=False)
+    return res.returncode, _decode_process_bytes(res.stdout), _decode_process_bytes(res.stderr)
+
+
 def _sample_cpu_usage() -> dict[str, Any]:
     info: dict[str, Any] = {"logical_cores": os.cpu_count() or 0}
     if os.name != "nt":
@@ -124,21 +144,18 @@ def _get_nvidia_gpus() -> list[dict[str, Any]]:
     if not exe:
         return []
     try:
-        res = subprocess.run(
+        rc, stdout, _ = run_subprocess_decoded(
             [
                 exe,
                 "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
                 "--format=csv,noheader,nounits",
             ],
-            capture_output=True,
-            text=True,
             timeout=3,
-            check=False,
         )
-        if res.returncode != 0 or not res.stdout.strip():
+        if rc != 0 or not stdout.strip():
             return []
         gpus = []
-        for idx, line in enumerate(res.stdout.strip().splitlines()):
+        for idx, line in enumerate(stdout.strip().splitlines()):
             parts = [p.strip() for p in line.split(",")]
             if len(parts) >= 5:
                 gpus.append(
@@ -187,11 +204,11 @@ def _query_ports(port_query: str, desktop_ctrl: Win32DesktopController | None) -
     if not q:
         return []
     try:
-        res = subprocess.run(["netstat", "-ano"], capture_output=True, text=True, timeout=5, check=False)
-        if res.returncode != 0:
+        rc, stdout, _ = run_subprocess_decoded(["netstat", "-ano"], timeout=5)
+        if rc != 0:
             return []
         matches: list[dict[str, Any]] = []
-        for line in res.stdout.splitlines():
+        for line in stdout.splitlines():
             parts = line.split()
             if len(parts) < 4:
                 continue
@@ -256,8 +273,8 @@ def get_running_process_names() -> set[str]:
     if os.name != "nt":
         return names
     try:
-        res = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=5, check=False)
-        for line in res.stdout.strip().splitlines():
+        _, stdout, _ = run_subprocess_decoded(["tasklist", "/FO", "CSV", "/NH"], timeout=5)
+        for line in stdout.strip().splitlines():
             parts = line.split('","')
             if parts:
                 name = parts[0].replace('"', "").strip().lower()

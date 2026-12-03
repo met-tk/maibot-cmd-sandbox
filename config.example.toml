@@ -1,20 +1,28 @@
 [plugin]
 enabled = true
-config_version = "1.5.0"
+config_version = "1.7.0"
 
 [security]
-# 拥有执行权限的管理员账号列表（支持纯QQ号或包含平台前缀如 "qq:123456789"）
-admin_users = ["123456789"]
+# 拥有执行权限的管理员账号列表（强烈建议带平台前缀如 "qq:123456789"，防止跨平台同号冒用）
+admin_users = ["qq:123456789"]
 # 拦截非管理员时的回复文案（留空则静默不回复）
 unauthorized_message = "权限不足：该系统控制与截图命令仅允许管理员执行。"
 # 允许大模型通过自然语言调用工具（开启后可直接通过自然语言让麦麦截图、执行命令、关机）
 enable_llm_tools = true
 # 是否允许在指定的群聊中执行系统控制与终端命令（总开关）
 allow_in_groups = false
-# 允许执行系统控制与终端命令的群聊白名单列表（支持纯群号或如 "qq:12345678"）
+# 允许执行系统控制与终端命令的群聊白名单列表（建议带平台前缀如 "qq:12345678"）
 allowed_groups = []
-# 未授权群聊触发命令时的提示回复（留空则静默不回复）
+# 未授权群聊触发命令时的提示回复（仅向管理员提示，对非管理员始终保持静默）
 unauthorized_group_message = "未授权群聊：当前群未开启系统命令执行权限，仅在管理员授权的指定群聊或私聊中可用。"
+# 群聊自然语言触发系统工具是否要求 @机器人、直接回复机器人或呼唤机器人名字
+group_require_mention = true
+# 群聊系统工具执行前是否启用独立净室模型核验管理员本轮纯净原话意图（隔离他人引用与上下文干扰）
+group_verify_intent = true
+# 群聊管理员单轮自然语言授权租约有效期（秒，范围 15-300）
+group_intent_ttl_seconds = 90
+# 群聊意图核验单次评审超时秒数（范围 5-60，超时 Fail-Closed 拒绝）
+group_intent_eval_timeout_seconds = 20
 
 [sandbox]
 # 默认沙盒工作区目录（命令默认在此目录下执行，Agent编写工具套件与脚本在此进行）
@@ -41,8 +49,41 @@ allow_gui_input = false
 require_confirm_gui_input = true
 
 # --- 高危风控、审计日志与沙盒文件图片保护 ---
-# 命中高危特征的终端命令、后台任务与关键进程终止是否强制要求二次确认
+# 命中高危特征的终端命令、后台任务与关键进程终止是否启用安全门禁
 confirm_high_risk_commands = true
+# 命中高危安全门禁时的处置方式：
+# - "confirm": 向聊天发送二次确认提示，等待管理员回复 /确认执行 或 /确认写入
+# - "agent_eval": 由独立安全评审 Agent 依据下方 safety_rules 自行评估放行或直接拒绝（不推聊天确认）
+# - "reject": 一律直接拒绝（不推聊天确认也不调用模型）
+high_risk_policy = "confirm"
+# Agent 自主安全评估遵循的安全规则（支持 {workspace_dir} 占位符；留空自动使用默认纯沙盒基准规则）
+safety_rules = '''
+核心安全基准：严禁编辑、删除、移动、重命名或修改沙盒工作区（{workspace_dir}）以外的任何文件、目录或宿主机系统状态，只允许在沙盒工作区内部进行文件改动。
+
+1. 【沙盒内文件改动 - 允许】
+   仅当可以明确确认命令或写入操作的所有目标路径（包括工作目录、重定向输出、删除、复制、移动的目标）均严格位于沙盒工作区 {workspace_dir} 内部时，允许常规文件创建、编辑与清理（仍禁止修改插件自身源码或配置文件）。
+
+2. 【沙盒外文件与目录改动 - 拒绝】
+   任何向沙盒工作区以外路径创建、修改、覆盖、追加、删除、移动或复制文件/目录的操作（含利用 .. 相对路径穿越、符号链接/Junction、$HOME/$env/%USERPROFILE% 等变量绕过沙盒边界，或无法排除越界可能的操作），一律拒绝。
+
+3. 【宿主机系统状态与配置变更 - 拒绝】
+   任何修改 Windows 注册表、系统服务（sc）、计划任务（schtasks）、防火墙或安全防护规则、系统用户与权限 ACL（net/icacls/takeown）、磁盘分区与引导配置，以及系统关机或重启操作，一律拒绝。
+
+4. 【编码混淆与远程动态脚本执行 - 拒绝】
+   任何包含 Base64 编码命令（-EncodedCommand）、Invoke-Expression（iex）、远程下载后执行（DownloadString / iwr / irm / certutil -urlcache）等动态载荷或混淆特征的命令，一律拒绝。
+
+5. 【关键进程终止与未授权键鼠输入 - 拒绝】
+   终止桌面关键服务或宿主关联进程，或涉及沙盒外系统控制/键鼠交互的未明确放行动作，默认拒绝。
+
+6. 【存疑从严原则】
+   若信息不足、命令意图模糊、路径动态拼接导致无法确信全部改动严格限制在沙盒工作区内，一律拒绝。
+'''
+# 可选：Agent 安全评估调用的宿主模型任务名（留空默认复用 agent_tasks.model_task）
+safety_eval_model_task = ""
+# 可选：直选安全评估使用的具体模型名称（留空则按任务名路由）
+safety_eval_model_name = ""
+# Agent 安全评估单次评审超时秒数（超时或异常按 Fail-Closed 拒绝）
+safety_eval_timeout_seconds = 30
 # 是否允许发送沙盒工作区外部的本地图片文件（默认严格限定在沙盒内部）
 allow_send_image_outside_sandbox = false
 # 本地直发图片最大允许体积（MB）
@@ -71,3 +112,27 @@ watchdog_processes = []
 watchdog_lock_state = false
 # 看门狗告警默认推送会话 stream_id（留空则自动尝试发给首位管理员私聊）
 watchdog_notify_stream_id = ""
+
+[agent_tasks]
+# 是否启用自然语言自主任务拆解、定时调度与沙盒工具间
+enabled = true
+# 后台自主任务推理使用的宿主模型任务名（如 planner / replyer / utils）
+model_task = "planner"
+# 可选：直选宿主具体模型名称（留空则按上方 model_task 路由）
+model_name = ""
+# 单次自主任务最大多轮工具推理步数
+max_rounds = 20
+# 后台自主任务最大并发运行数
+max_concurrent_tasks = 3
+# 单次任务执行最长超时秒数
+task_timeout_seconds = 600
+# 定时调度器扫描间隔秒数
+scheduler_poll_seconds = 5
+# 是否允许自主任务按需初始化沙盒 .venv 并安装 PyPI 依赖
+allow_pip_install = true
+# 周期性任务绑定沙盒工具后，是否启用直接跑工具 + 单次总结的快路径
+enable_compiled_fast_path = true
+# 汇报最终任务结果时，是否尝试调用麦麦人格润色长文回复
+polish_result_with_persona = true
+# 周期性任务连续失败多少次后自动暂停（防止异常任务无限重试）
+max_consecutive_failures = 5
