@@ -193,4 +193,4 @@
 
 ## 开源协议
 
-本项目基于 [MIT License](https://opensource.org/licenses/MIT) 开源。
+本项目基于 [Apache License 2.0](LICENSE) 开源，署名详见 [NOTICE](NOTICE)。

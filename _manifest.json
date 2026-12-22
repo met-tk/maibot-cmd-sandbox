@@ -15,7 +15,7 @@
     "name": "met-tk",
     "url": "https://github.com/met-tk"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "urls": {
     "repository": "https://github.com/met-tk/maibot-cmd-sandbox",
     "homepage": "https://github.com/met-tk/maibot-cmd-sandbox",
